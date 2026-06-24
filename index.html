@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calcolatrice JS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:      #1A1A2E;
+      --surface: #16213E;
+      --panel:   #0F3460;
+      --accent:  #6366F1;
+      --text:    #F0F4FF;
+      --muted:   #8892B0;
+      --danger:  #EF4444;
+      --radius:  14px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Manrope', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      color: var(--text);
+    }
+
+    h1 {
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* ── CALCOLATRICE ── */
+    .calc {
+      background: var(--surface);
+      border-radius: calc(var(--radius) * 1.5);
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: 0 32px 64px rgba(0,0,0,0.5);
+    }
+
+    /* ── DISPLAY ── */
+    .display {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.25rem 1rem;
+      margin-bottom: 1.25rem;
+      text-align: right;
+      min-height: 90px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .expression {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 1.2em;
+      margin-bottom: 0.4rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2.2rem;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: font-size 0.15s;
+    }
+    .result.long { font-size: 1.5rem; }
+    .result.error { color: var(--danger); font-size: 1.1rem; }
+
+    /* ── GRIGLIA TASTI ── */
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.6rem;
+    }
+
+    .key {
+      aspect-ratio: 1;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .key:active, .key.pressed {
+      transform: scale(0.91);
+      opacity: 0.8;
+    }
+
+    /* Tasto numero */
+    .key-num {
+      background: #1E2A4A;
+      color: var(--text);
+    }
+    .key-num:hover { background: #253460; }
+
+    /* Tasto operatore */
+    .key-op {
+      background: #2D1B69;
+      color: #A78BFA;
+    }
+    .key-op:hover { background: #3B2280; }
+
+    /* Tasto azione (AC, ±, %) */
+    .key-action {
+      background: #1F2937;
+      color: var(--muted);
+    }
+    .key-action:hover { background: #374151; }
+
+    /* Tasto uguale */
+    .key-eq {
+      background: var(--accent);
+      color: #fff;
+    }
+    .key-eq:hover { background: #4F46E5; }
+
+    /* Tasto zero — occupa 2 colonne */
+    .key-zero {
+      grid-column: span 2;
+      aspect-ratio: auto;
+      padding: 0.85rem;
+      justify-content: flex-start;
+      padding-left: 1.3rem;
+    }
+
+    /* ── HINT TASTIERA ── */
+    .keyboard-hint {
+      margin-top: 1.25rem;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Calcolatrice JS</h1>
+
+  <div class="calc">
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <div class="keys">
+      <!-- riga 1 -->
+      <button class="key key-action" data-action="clear">AC</button>
+      <button class="key key-action" data-action="sign">±</button>
+      <button class="key key-action" data-action="percent">%</button>
+      <button class="key key-op"     data-op="÷">÷</button>
+      <!-- riga 2 -->
+      <button class="key key-num" data-num="7">7</button>
+      <button class="key key-num" data-num="8">8</button>
+      <button class="key key-num" data-num="9">9</button>
+      <button class="key key-op"  data-op="×">×</button>
+      <!-- riga 3 -->
+      <button class="key key-num" data-num="4">4</button>
+      <button class="key key-num" data-num="5">5</button>
+      <button class="key key-num" data-num="6">6</button>
+      <button class="key key-op"  data-op="−">−</button>
+      <!-- riga 4 -->
+      <button class="key key-num" data-num="1">1</button>
+      <button class="key key-num" data-num="2">2</button>
+      <button class="key key-num" data-num="3">3</button>
+      <button class="key key-op"  data-op="+">+</button>
+      <!-- riga 5 -->
+      <button class="key key-num key-zero" data-num="0">0</button>
+      <button class="key key-num" data-num=".">.</button>
+      <button class="key key-eq"  data-action="equals">=</button>
+    </div>
+  </div>
+
+  <p class="keyboard-hint">Supporto tastiera attivo · Esc = AC</p>
+
+  <script>
+    // ── Stato ───────────────────────────────────────────────────
+    let currentValue  = '0';   // numero mostrato sul display
+    let previousValue = '';    // numero inserito prima dell'operatore
+    let operator      = null;  // operatore scelto (+, −, ×, ÷)
+    let waitingForNext = false; // true dopo aver premuto un operatore
+
+    // ── Riferimenti DOM ─────────────────────────────────────────
+    const resultEl    = document.getElementById('result');
+    const expressionEl = document.getElementById('expression');
+
+    // ── Aggiorna il display ─────────────────────────────────────
+    function updateDisplay() {
+      resultEl.className = 'result';                       // reset classi
+      if (currentValue.length > 9) resultEl.classList.add('long');
+      resultEl.textContent = currentValue;
+
+      expressionEl.textContent = operator
+        ? `${previousValue} ${operator}`
+        : '';
+    }
+
+    // ── Inserisce una cifra o il punto decimale ──────────────────
+    function inputDigit(digit) {
+      if (waitingForNext) {
+        // inizia un nuovo numero
+        currentValue   = digit === '.' ? '0.' : digit;
+        waitingForNext = false;
+        return;
+      }
+
+      if (digit === '.') {
+        if (!currentValue.includes('.')) currentValue += '.';
+        return;
+      }
+
+      // sostituisce lo 0 iniziale, altrimenti aggiunge la cifra
+      currentValue = currentValue === '0' ? digit : currentValue + digit;
+    }
+
+    // ── Gestisce la scelta dell'operatore ───────────────────────
+    function chooseOperator(op) {
+      if (operator && !waitingForNext) {
+        // calcola il risultato intermedio prima di impostare il nuovo operatore
+        calculate();
+      }
+      previousValue  = currentValue;
+      operator       = op;
+      waitingForNext = true;
+    }
+
+    // ── Calcola il risultato ─────────────────────────────────────
+    function calculate() {
+      if (!operator || waitingForNext) return;
+
+      const a = parseFloat(previousValue);
+      const b = parseFloat(currentValue);
+      let result;
+
+      switch (operator) {
+        case '+': result = a + b; break;
+        case '−': result = a - b; break;
+        case '×': result = a * b; break;
+        case '÷':
+          if (b === 0) {
+            // gestione errore divisione per zero
+            resultEl.className = 'result error';
+            resultEl.textContent = 'Errore: ÷ 0';
+            expressionEl.textContent = `${a} ÷ 0 =`;
+            operator = null; previousValue = ''; currentValue = '0'; waitingForNext = true;
+            return;
+          }
+          result = a / b;
+          break;
+      }
+
+      // Evita floating point brutti (es. 0.1+0.2 = 0.30000...04)
+      result = parseFloat(result.toPrecision(12));
+
+      expressionEl.textContent = `${previousValue} ${operator} ${currentValue} =`;
+      currentValue  = String(result);
+      operator      = null;
+      previousValue = '';
+      waitingForNext = true;
+    }
+
+    // ── Azioni speciali ──────────────────────────────────────────
+    function clear()   { currentValue = '0'; previousValue = ''; operator = null; waitingForNext = false; }
+    function sign()    { currentValue = String(parseFloat(currentValue) * -1); }
+    function percent() { currentValue = String(parseFloat(currentValue) / 100); }
+
+    // ── Gestisce click sui tasti ─────────────────────────────────
+    document.querySelectorAll('.key').forEach(btn => {
+      btn.addEventListener('click', () => {
+        // animazione feedback
+        btn.classList.add('pressed');
+        setTimeout(() => btn.classList.remove('pressed'), 120);
+
+        if (btn.dataset.num    !== undefined) inputDigit(btn.dataset.num);
+        if (btn.dataset.op     !== undefined) chooseOperator(btn.dataset.op);
+        if (btn.dataset.action === 'clear')   clear();
+        if (btn.dataset.action === 'sign')    sign();
+        if (btn.dataset.action === 'percent') percent();
+        if (btn.dataset.action === 'equals')  calculate();
+
+        updateDisplay();
+      });
+    });
+
+    // ── Supporto tastiera ────────────────────────────────────────
+    const keyMap = {
+      '0':'0','1':'1','2':'2','3':'3','4':'4',
+      '5':'5','6':'6','7':'7','8':'8','9':'9',
+      '.':'.',',':'.',
+      '+':'+', '-':'−', '*':'×', '/':'÷',
+      'Enter':'equals', '=':'equals',
+      'Backspace':'clear', 'Escape':'clear', 'Delete':'clear',
+      '%':'percent',
+    };
+
+    document.addEventListener('keydown', (e) => {
+      const mapped = keyMap[e.key];
+      if (!mapped) return;
+      e.preventDefault();
+
+      if ('0123456789.'.includes(mapped)) inputDigit(mapped);
+      else if (['+','−','×','÷'].includes(mapped)) chooseOperator(mapped);
+      else if (mapped === 'equals')  calculate();
+      else if (mapped === 'clear')   clear();
+      else if (mapped === 'percent') percent();
+
+      // Illumina visivamente il tasto corrispondente
+      const btns = document.querySelectorAll('.key');
+      btns.forEach(b => {
+        const matches = b.dataset.num === mapped
+          || b.dataset.op === mapped
+          || b.dataset.action === mapped;
+        if (matches) {
+          b.classList.add('pressed');
+          setTimeout(() => b.classList.remove('pressed'), 120);
+        }
+      });
+
+      updateDisplay();
+    });
+
+    // ── Avvio ────────────────────────────────────────────────────
+    updateDisplay();
+  </script>
+</body>
+</html>
